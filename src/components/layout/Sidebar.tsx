@@ -302,9 +302,7 @@ export function Sidebar({
             >
               SKYTRACK
             </div>
-            <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-secondary-fg mt-1 truncate">
-              {orgName}
-            </div>
+
           </div>
         )}
         <button
