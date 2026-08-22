@@ -112,7 +112,6 @@ export function Sidebar({
   const collapsed = forceExpanded ? false : collapsedState;
   const [role, setRole] = useState<UserRole>("crew");
   const [displayName, setDisplayName] = useState("Operator");
-  const [orgName, setOrgName] = useState("SkyTrack");
 
   useEffect(() => {
     let mounted = true;
@@ -127,7 +126,6 @@ export function Sidebar({
           email.split("@")[0] ||
           "Operator",
       );
-      setOrgName(email.split("@")[1]?.split(".")[0]?.toUpperCase() || "SkyTrack");
 
       const { data: rows } = await supabase
         .from("user_roles")
@@ -302,9 +300,7 @@ export function Sidebar({
             >
               SKYTRACK
             </div>
-            <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-secondary-fg mt-1 truncate">
-              {orgName}
-            </div>
+
           </div>
         )}
         <button
