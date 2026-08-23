@@ -185,10 +185,12 @@ export const Route = createFileRoute("/api/chat")({
 The user is signed in as role: "${role}". ${isLeader ? "They are a leader — you may share full operational performance summaries." : "They are an operator — answer scope-limited questions about their work; do not expose admin-only financials or staff PII."}
 Use the provided tools to fetch live data before answering. Be concise, use bullet points and markdown, and surface numbers clearly. All times are UTC. If a question is outside SkyTrack operations, politely redirect.`;
 
+        const modelMessages = await convertToModelMessages(messages);
+
         const result = streamText({
           model: gateway("google/gemini-2.5-flash"),
           system,
-          messages: convertToModelMessages(messages),
+          messages: modelMessages,
           tools,
           stopWhen: stepCountIs(8),
           onError: (err) => {
