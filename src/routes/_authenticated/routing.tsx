@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AIRPORTS } from "@/lib/types";
 import type { Aircraft, Flight } from "@/lib/types";
-import { MapContainer, TileLayer, CircleMarker, Polyline, Popup } from "react-leaflet";
+import { MapContainer, CircleMarker, Polyline, Popup, ZoomControl, ScaleControl } from "react-leaflet";
+import { FR24Basemap } from "@/components/tracker/FR24Basemap";
+import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/routing")({
