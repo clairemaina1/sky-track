@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { MessageSquare, X, Send, Sparkles } from "lucide-react";
+import { MessageSquare, X, Send, Sparkles, AlertTriangle, RotateCcw, Square, Trash2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrgId } from "@/hooks/use-org";
@@ -11,6 +11,7 @@ export function SkyChat() {
   const [orgId] = useCurrentOrgId();
   const [input, setInput] = useState("");
   const [token, setToken] = useState<string | null>(null);
+  const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -19,7 +20,7 @@ export function SkyChat() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, error, stop, setMessages, clearError } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
       headers: () => ({ Authorization: `Bearer ${token ?? ""}` }),
@@ -29,11 +30,30 @@ export function SkyChat() {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, status]);
+  }, [messages, status, error]);
 
   const busy = status === "submitted" || status === "streaming";
 
+  const ask = (text: string) => {
+    clearError?.();
+    setLastPrompt(text);
+    sendMessage({ text });
+  };
+
+  const retry = () => {
+    clearError?.();
+    // Drop a trailing empty assistant turn, then resend the last user prompt.
+    const lastUser = [...messages].reverse().find((m) => m.role === "user");
+    const text =
+      lastPrompt ??
+      lastUser?.parts.map((p) => (p.type === "text" ? p.text : "")).join("").trim();
+    if (!text) return;
+    setMessages(messages.filter((m) => m.role !== "assistant" || m.id !== messages.at(-1)?.id));
+    sendMessage({ text });
+  };
+
   if (!orgId || !token) return null;
+
 
   return (
     <>
