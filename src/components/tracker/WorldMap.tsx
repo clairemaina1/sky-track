@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, Polyline, LayerGroup, SVGOverlay } from "react-leaflet";
+import { MapContainer, CircleMarker, Marker, Tooltip, Polyline, LayerGroup, SVGOverlay, TileLayer, ZoomControl, ScaleControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./tracker-aviation.css";
@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { fetchLiveAircraft, type LiveAircraft } from "@/lib/opensky.functions";
 import { getWeatherTileUrl } from "@/lib/weather.functions";
+import { FR24Basemap } from "./FR24Basemap";
 import { FIR_LINES, VOR_HUBS } from "./aviation-fir";
 import { NOTAMS, NOTAM_COLOR } from "./notams";
 
@@ -190,50 +191,14 @@ export default function WorldMap({
         zoom={3}
         minZoom={2}
         worldCopyJump
+        zoomControl={false}
         style={{ height: "100%", width: "100%" }}
         attributionControl
       >
-        {basemap === "map" ? (
-          /* Flightradar24-style terrain composite:
-             Esri World Hillshade (relief) + Carto Voyager land/water without labels
-             + Carto label-only layer on top so callsigns stay readable. */
-          <>
-            <TileLayer
-              key="hillshade"
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}"
-              attribution='Relief &copy; Esri &middot; &copy; OpenStreetMap contributors &middot; ADS-B: OpenSky &middot; Radar: RainViewer'
-            />
-            <TileLayer
-              key="voyager-nolabels"
-              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png"
-              subdomains={["a", "b", "c", "d"]}
-              opacity={0.62}
-              attribution=""
-            />
-            <TileLayer
-              key="voyager-labels"
-              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png"
-              subdomains={["a", "b", "c", "d"]}
-              zIndex={400}
-              attribution=""
-            />
-          </>
-        ) : (
-          <>
-            <TileLayer
-              key="sat"
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-              attribution='Tiles &copy; Esri &middot; ADS-B: OpenSky'
-            />
-            <TileLayer
-              key="sat-labels"
-              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png"
-              subdomains={["a", "b", "c", "d"]}
-              zIndex={400}
-              attribution=""
-            />
-          </>
-        )}
+        <ZoomControl position="bottomright" />
+        <ScaleControl position="bottomleft" imperial={false} />
+        <FR24Basemap variant={basemap} />
+
 
 
         {showWeather && weather?.precip && (
