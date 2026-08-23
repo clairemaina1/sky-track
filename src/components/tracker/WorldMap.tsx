@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, Polyline, LayerGroup, SVGOverlay } from "react-leaflet";
+import { MapContainer, CircleMarker, Marker, Tooltip, Polyline, LayerGroup, SVGOverlay, TileLayer, ZoomControl, ScaleControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./tracker-aviation.css";
@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { fetchLiveAircraft, type LiveAircraft } from "@/lib/opensky.functions";
 import { getWeatherTileUrl } from "@/lib/weather.functions";
+import { FR24Basemap } from "./FR24Basemap";
 import { FIR_LINES, VOR_HUBS } from "./aviation-fir";
 import { NOTAMS, NOTAM_COLOR } from "./notams";
 
