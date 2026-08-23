@@ -39,8 +39,11 @@ function RoutingPage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 h-[calc(100vh-160px)]">
       <div className="panel overflow-hidden">
-        <MapContainer center={[-2, 35]} zoom={5} style={{ height: "100%", background: "var(--bg-void)" }}>
-          <TileLayer url="https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png" attribution="&copy; CartoDB" />
+        <MapContainer center={[-2, 35]} zoom={5} zoomControl={false} style={{ height: "100%", background: "#a8c8e8" }}>
+          <ZoomControl position="bottomright" />
+          <ScaleControl position="bottomleft" imperial={false} />
+          <FR24Basemap />
+
           {Object.entries(AIRPORTS).map(([icao, a]) => (
             <CircleMarker key={icao} center={[a.lat, a.lon]} radius={6} pathOptions={{ color: "#0EA5E9", fillColor: "#0EA5E9", fillOpacity: 0.7 }}>
               <Popup><div className="font-mono text-xs"><b>{icao}</b><br/>{a.name}<br/>{a.city}</div></Popup>
