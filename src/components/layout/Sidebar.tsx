@@ -367,15 +367,6 @@ export function Sidebar({
         ))}
       </nav>
 
-      {/* Product profile chip */}
-      {!collapsed && (
-        <div className="mx-2 mb-2 px-2.5 py-2 border shrink-0" style={{ borderColor: "var(--border-subtle)", borderRadius: 2 }}>
-          <div className="font-display text-[10px] uppercase tracking-[0.14em]" style={{ color: profile.accent }}>
-            SkyTrack · {profile.brand}
-          </div>
-          <div className="font-mono text-[9px] text-secondary-fg mt-1 truncate">{profile.headline}</div>
-        </div>
-      )}
 
       {/* Active category brand badge */}
       {category && !collapsed && (
