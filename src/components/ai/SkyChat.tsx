@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { MessageSquare, X, Send, Sparkles, AlertTriangle, RotateCcw, Square, Trash2 } from "lucide-react";
@@ -14,19 +14,30 @@ export function SkyChat() {
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Refs so the transport (created once) always reads the freshest values.
+  const tokenRef = useRef<string | null>(null);
+  const orgRef = useRef<string | null>(null);
+  tokenRef.current = token;
+  orgRef.current = orgId ?? null;
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setToken(s?.access_token ?? null));
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const { messages, sendMessage, status, error, stop, setMessages, clearError } = useChat({
-    transport: new DefaultChatTransport({
-      api: "/api/chat",
-      headers: () => ({ Authorization: `Bearer ${token ?? ""}` }),
-      body: () => ({ orgId }),
-    }),
-  });
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        headers: () => ({ Authorization: `Bearer ${tokenRef.current ?? ""}` }),
+        body: () => ({ orgId: orgRef.current, token: tokenRef.current }),
+      }),
+    [],
+  );
+
+  const { messages, sendMessage, status, error, stop, setMessages, clearError } = useChat({ transport });
+
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
