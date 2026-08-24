@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 type ChatBody = {
   messages?: UIMessage[];
   orgId?: string;
+  token?: string;
 };
 
 export const Route = createFileRoute("/api/chat")({
@@ -13,15 +14,17 @@ export const Route = createFileRoute("/api/chat")({
     handlers: {
       POST: async ({ request }) => {
         const auth = request.headers.get("authorization") ?? "";
-        const token = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7) : "";
-        if (!token) return new Response("Unauthorized", { status: 401 });
+        const headerToken = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
 
-        const { messages, orgId } = (await request.json()) as ChatBody;
+        const { messages, orgId, token: bodyToken } = (await request.json()) as ChatBody;
+        const token = headerToken || (bodyToken ?? "").trim();
+        if (!token) return new Response("Unauthorized", { status: 401 });
         if (!Array.isArray(messages)) return new Response("Bad request", { status: 400 });
         if (!orgId) return new Response("Missing orgId", { status: 400 });
 
         const key = process.env.LOVABLE_API_KEY;
         if (!key) return new Response("Missing LOVABLE_API_KEY", { status: 500 });
+
 
         const supabaseUrl = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL!;
         const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY!;
