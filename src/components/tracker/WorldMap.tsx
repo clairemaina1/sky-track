@@ -103,7 +103,6 @@ export default function WorldMap({
   const [showAdsb, setShowAdsb] = useState(true);
   const [showFir, setShowFir] = useState(false);
   const [showNotams, setShowNotams] = useState(true);
-  const [basemap, setBasemap] = useState<"map" | "satellite">("map");
 
   const fetchAdsb = useServerFn(fetchLiveAircraft);
   const fetchWx = useServerFn(getWeatherTileUrl);
@@ -197,7 +196,7 @@ export default function WorldMap({
       >
         <ZoomControl position="bottomright" />
         <ScaleControl position="bottomleft" imperial={false} />
-        <FR24Basemap variant={basemap} />
+        <FR24Basemap />
 
 
 
@@ -343,9 +342,6 @@ export default function WorldMap({
 
       {/* Layer controls */}
       <div className="pointer-events-auto absolute left-3 top-3 z-[400] flex flex-wrap gap-1.5">
-        <button className="weather-toggle-chip" data-active={basemap === "satellite"} onClick={() => setBasemap(b => b === "map" ? "satellite" : "map")}>
-          {basemap === "satellite" ? "Satellite" : "Map"}
-        </button>
         <button className="weather-toggle-chip" data-active={showAdsb} onClick={() => setShowAdsb(v => !v)}>
           ADS-B {adsb.length > 0 && `· ${adsb.length}`}
         </button>

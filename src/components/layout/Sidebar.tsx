@@ -31,7 +31,6 @@ import {
   Palette,
   CloudRain,
   FileText,
-  Presentation,
   LifeBuoy,
   type LucideIcon,
 } from "lucide-react";
@@ -243,7 +242,6 @@ export function Sidebar({
           isOrgAdmin ? extra("/import", Upload, tr("import", "CSV Import")) : null,
           isOrgAdmin ? extra("/branding", Palette, tr("branding", "Branding")) : null,
           isOrgAdmin ? extra("/integrations", Plug, tr("integrations", "Integrations")) : null,
-          isOrgAdmin ? extra("/pitch", Presentation, tr("pitch", "Sales One-Pager")) : null,
           manifest("settings"),
           { to: "/support", icon: LifeBuoy, label: tr("support", "Support") },
           isSuper

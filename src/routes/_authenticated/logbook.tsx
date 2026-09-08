@@ -2,13 +2,23 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useCurrentOrgId } from "@/hooks/use-org";
-import { BookOpen, Plus } from "lucide-react";
+import { useCurrentOrg, useCurrentOrgId } from "@/hooks/use-org";
+import { BookOpen, Plus, FileCheck2 } from "lucide-react";
 import { toast } from "sonner";
+import { insertOrQueue } from "@/lib/offline";
+import { exportVerifiedLogbookPdf } from "@/lib/logbookPdf";
+import { DataProtectionNotice } from "@/components/compliance/DataProtectionNotice";
+import { pageHead } from "@/lib/routeHead";
 
 export const Route = createFileRoute("/_authenticated/logbook")({
+  head: pageHead({
+    title: "Pilot Logbook — SkyTrack",
+    description: "Digital, telemetry-backed pilot logbook with one-click authority-ready PDF export.",
+    path: "/logbook",
+  }),
   component: LogbookPage,
 });
+
 
 interface Entry {
   id: string;
@@ -23,6 +33,8 @@ interface Entry {
   landings_night: number;
   remarks: string | null;
   approval_status: string;
+  sic_time_min?: number;
+  sim_time_min?: number;
 }
 
 function fmtHrs(min: number) {
@@ -31,6 +43,8 @@ function fmtHrs(min: number) {
 
 function LogbookPage() {
   const [orgId] = useCurrentOrgId();
+  const org = useCurrentOrg();
+  const [exporting, setExporting] = useState(false);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
 
@@ -70,10 +84,40 @@ function LogbookPage() {
             <p className="text-xs text-secondary-fg font-mono uppercase tracking-[0.14em]">Digital flight time record</p>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+        <button
+          onClick={async () => {
+            const verified = entries.filter((e) => e.approval_status === "approved");
+            if (verified.length === 0) { toast.error("No instructor-verified entries to certify yet."); return; }
+            setExporting(true);
+            try {
+              const { data: u } = await supabase.auth.getUser();
+              await exportVerifiedLogbookPdf({
+                entries: verified.map((e) => ({ ...e, source: /gps|acars|telemetry/i.test(e.remarks ?? "") ? "telemetry" : null })),
+                studentName: (u.user?.user_metadata?.full_name as string) || u.user?.email || "Licence holder",
+                organisation: org?.name ?? "Approved Training Organisation",
+              });
+              toast.success("Certified logbook extract downloaded");
+            } catch (err) {
+              toast.error((err as Error).message);
+            } finally {
+              setExporting(false);
+            }
+          }}
+          disabled={exporting}
+          className="flex items-center gap-2 px-3 py-1.5 text-xs font-display uppercase tracking-[0.14em] border"
+          style={{ borderColor: "var(--accent-gold, #FFB547)", color: "var(--accent-gold, #FFB547)" }}
+          title="Export instructor-verified entries as an authority-ready PDF"
+        >
+          <FileCheck2 className="w-3.5 h-3.5" /> {exporting ? "Preparing…" : "Export CAA Report"}
+        </button>
         <button onClick={() => setOpen(true)} className="flex items-center gap-2 px-3 py-1.5 text-xs font-display uppercase tracking-[0.14em] border" style={{ borderColor: "var(--accent-primary)", color: "var(--accent-primary)" }}>
           <Plus className="w-3.5 h-3.5" /> New Entry
         </button>
+        </div>
       </header>
+
+      <DataProtectionNotice scope="Flight time records and instructor sign-offs" />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <Totals label="Total" value={fmtHrs(totals.total)} />
@@ -155,16 +199,17 @@ function NewEntryDialog({ orgId, onClose, onSaved }: { orgId: string; onClose: (
     mutationFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Not signed in");
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase as any).from("pilot_logbook_entries").insert({
+      return insertOrQueue("pilot_logbook_entries", {
         org_id: orgId,
         pilot_user_id: u.user.id,
         created_by: u.user.id,
         ...form,
       });
-      if (error) throw error;
     },
-    onSuccess: () => { toast.success("Logbook entry saved · pending sign-off"); onSaved(); onClose(); },
+    onSuccess: (r) => {
+      toast.success(r === "queued" ? "Saved offline · will sync automatically" : "Logbook entry saved · pending sign-off");
+      onSaved(); onClose();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 

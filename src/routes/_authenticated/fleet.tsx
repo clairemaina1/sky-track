@@ -284,7 +284,7 @@ function FleetPage() {
               </span>
             </div>
             <p className="text-[13px] text-slate-400">
-              Live aircraft registry from Lovable Cloud · auto-refresh every 30s.
+              Live aircraft registry · auto-refresh every 30s · works offline.
             </p>
           </div>
           <div className="flex gap-2 shrink-0">
