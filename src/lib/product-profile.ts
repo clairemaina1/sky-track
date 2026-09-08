@@ -39,7 +39,7 @@ export const PROFILE_META: Record<ProductProfile, ProfileMeta> = {
     brand: "Regulator",
     headline: "Cross-operator oversight — Annex 6, credentials, safety events.",
     accent: "#7DE28C",
-    hides: ["/marketplace", "/allocation", "/fuel-burn", "/pitch"],
+    hides: ["/marketplace", "/allocation", "/fuel-burn"],
     featured: ["/regulator", "/audit", "/approvals", "/superadmin"],
   },
   flight_school: {
