@@ -2,13 +2,23 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useCurrentOrgId } from "@/hooks/use-org";
-import { BookOpen, Plus } from "lucide-react";
+import { useCurrentOrg, useCurrentOrgId } from "@/hooks/use-org";
+import { BookOpen, Plus, FileCheck2 } from "lucide-react";
 import { toast } from "sonner";
+import { insertOrQueue } from "@/lib/offline";
+import { exportVerifiedLogbookPdf } from "@/lib/logbookPdf";
+import { DataProtectionNotice } from "@/components/compliance/DataProtectionNotice";
+import { pageHead } from "@/lib/routeHead";
 
 export const Route = createFileRoute("/_authenticated/logbook")({
+  head: pageHead({
+    title: "Pilot Logbook — SkyTrack",
+    description: "Digital, telemetry-backed pilot logbook with one-click authority-ready PDF export.",
+    path: "/logbook",
+  }),
   component: LogbookPage,
 });
+
 
 interface Entry {
   id: string;
