@@ -1,5 +1,6 @@
 import { Outlet, createRootRouteWithContext, HeadContent, Scripts, Link } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect } from "react";
 import appCss from "../styles.css?url";
 import leafletCss from "leaflet/dist/leaflet.css?url";
 import { useEventEngine } from "@/lib/eventEngine";
@@ -86,12 +87,24 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function EngineMount() { useEventEngine(); return null; }
 
+function ServiceWorkerMount() {
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onLoad = () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); };
+    if (document.readyState === "complete") onLoad();
+    else window.addEventListener("load", onLoad, { once: true });
+    return () => window.removeEventListener("load", onLoad);
+  }, []);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useThemeAndLangSync();
   return (
     <QueryClientProvider client={queryClient}>
       <EngineMount />
+      <ServiceWorkerMount />
       <Outlet />
     </QueryClientProvider>
   );

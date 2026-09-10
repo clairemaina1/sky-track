@@ -4,14 +4,15 @@ import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/hooks/use-org";
 import { parseCSV, toCSV } from "@/lib/csv";
-import { Upload, CheckCircle2, AlertTriangle, Download, Plane, Users, CalendarDays } from "lucide-react";
+import { Upload, CheckCircle2, AlertTriangle, Download, Plane, Users, CalendarDays, Satellite } from "lucide-react";
+import { DataProtectionNotice } from "@/components/compliance/DataProtectionNotice";
 
 export const Route = createFileRoute("/_authenticated/import")({
   head: pageHead({ title: "CSV Importer — SkyTrack", description: "Bulk-import your fleet, crew and flights.", path: "/import" }),
   component: ImportPage,
 });
 
-type Kind = "aircraft" | "crew" | "flights";
+type Kind = "aircraft" | "crew" | "flights" | "telemetry";
 
 const TEMPLATES: Record<Kind, { headers: string[]; sample: Record<string, string>[] }> = {
   aircraft: {
@@ -34,7 +35,20 @@ const TEMPLATES: Record<Kind, { headers: string[]; sample: Record<string, string
       { flight_number: "SW101", origin_icao: "HKJK", destination_icao: "HKMO", scheduled_departure: "2026-07-20T06:30:00Z", scheduled_arrival: "2026-07-20T07:45:00Z", aircraft_tail: "5Y-ABC" },
     ],
   },
+  telemetry: {
+    headers: ["aircraft_tail", "departure_icao", "arrival_icao", "off_block_utc", "on_block_utc", "night_min", "ifr_min", "landings_day", "landings_night", "source"],
+    sample: [
+      { aircraft_tail: "5Y-ABC", departure_icao: "HKJK", arrival_icao: "HKMO", off_block_utc: "2026-07-20T06:30:00Z", on_block_utc: "2026-07-20T07:45:00Z", night_min: "0", ifr_min: "45", landings_day: "1", landings_night: "0", source: "ACARS" },
+      { aircraft_tail: "5Y-XYZ", departure_icao: "HKNW", arrival_icao: "HKNW", off_block_utc: "2026-07-21T14:05:00Z", on_block_utc: "2026-07-21T15:20:00Z", night_min: "0", ifr_min: "0", landings_day: "4", landings_night: "0", source: "GPS-LOG" },
+    ],
+  },
 };
+
+function minutesBetween(a: string, b: string): number {
+  const t1 = Date.parse(a), t2 = Date.parse(b);
+  if (!Number.isFinite(t1) || !Number.isFinite(t2) || t2 <= t1) return 0;
+  return Math.round((t2 - t1) / 60000);
+}
 
 function ImportPage() {
   const currentOrg = useCurrentOrg();
@@ -91,6 +105,42 @@ function ImportPage() {
       })).filter((r) => r.employee_id && r.full_name && r.base_airport);
       const { error, count } = await supabase.from("crew").insert(payload, { count: "exact" });
       if (error) { failed = payload.length; errors.push(error.message); } else { ok = count ?? payload.length; }
+    } else if (kind === "telemetry") {
+      // GPS / ACARS block-time logs → verified logbook entries (no manual typing)
+      const uid = (await supabase.auth.getUser()).data.user?.id ?? null;
+      if (!uid) {
+        setBusy(false);
+        setResult({ ok: 0, failed: rows.length, errors: ["Not signed in"] });
+        return;
+      }
+      const tails = Array.from(new Set(rows.map((r) => r.aircraft_tail).filter(Boolean)));
+      const { data: acs } = await supabase.from("aircraft").select("id, tail_number").in("tail_number", tails);
+      const map = new Map((acs ?? []).map((a) => [a.tail_number, a.id]));
+      const payload = rows
+        .map((r) => {
+          const total = minutesBetween(r.off_block_utc, r.on_block_utc);
+          return {
+            org_id: currentOrg.org_id,
+            pilot_user_id: uid,
+            aircraft_id: r.aircraft_tail ? map.get(r.aircraft_tail) ?? null : null,
+            flight_date: (r.off_block_utc || "").slice(0, 10),
+            departure_icao: r.departure_icao || null,
+            arrival_icao: r.arrival_icao || null,
+            total_time_min: total,
+            pic_time_min: total,
+            sic_time_min: 0,
+            night_time_min: Number(r.night_min || 0) || 0,
+            ifr_time_min: Number(r.ifr_min || 0) || 0,
+            sim_time_min: 0,
+            landings_day: Number(r.landings_day || 0) || 0,
+            landings_night: Number(r.landings_night || 0) || 0,
+            remarks: `Auto-imported from ${r.source || "telemetry"} (off ${r.off_block_utc} / on ${r.on_block_utc})`,
+            created_by: uid,
+          };
+        })
+        .filter((r) => r.flight_date && r.total_time_min > 0);
+      const { error, count } = await supabase.from("pilot_logbook_entries").insert(payload, { count: "exact" });
+      if (error) { failed = payload.length; errors.push(error.message); } else { ok = count ?? payload.length; }
     } else {
       // flights: resolve aircraft_tail → aircraft_id
       const tails = Array.from(new Set(rows.map((r) => r.aircraft_tail).filter(Boolean)));
@@ -121,7 +171,7 @@ function ImportPage() {
     }
   }
 
-  const KindIcon = kind === "aircraft" ? Plane : kind === "crew" ? Users : CalendarDays;
+  const KindIcon = kind === "aircraft" ? Plane : kind === "crew" ? Users : kind === "telemetry" ? Satellite : CalendarDays;
 
   return (
     <div className="p-6 space-y-6">
@@ -130,11 +180,13 @@ function ImportPage() {
         <p className="text-secondary-fg text-sm mt-1">Get from spreadsheet to live ops in minutes. Pick a type, download the template, upload, review, commit.</p>
       </header>
 
+      <DataProtectionNotice scope="fleet, crew, flight and telemetry records you upload" />
+
       <div className="flex gap-2">
-        {(["aircraft", "crew", "flights"] as Kind[]).map((k) => (
+        {(["aircraft", "crew", "flights", "telemetry"] as Kind[]).map((k) => (
           <button key={k} onClick={() => { setKind(k); setRows([]); setResult(null); }}
             className={`px-3 py-1.5 border font-display uppercase text-[11px] tracking-widest ${kind === k ? "bg-accent/10 text-accent border-accent" : "border-border-subtle text-secondary-fg"}`}>
-            {k}
+            {k === "telemetry" ? "GPS / ACARS" : k}
           </button>
         ))}
       </div>
@@ -143,6 +195,12 @@ function ImportPage() {
         <section className="border border-border-subtle p-4 bg-panel space-y-3">
           <div className="flex items-center gap-2 text-primary-fg"><KindIcon className="w-4 h-4" /><span className="font-display uppercase text-xs tracking-widest">Step 1 · Template</span></div>
           <p className="text-xs text-secondary-fg">Required columns: <span className="font-mono">{template.headers.join(", ")}</span></p>
+          {kind === "telemetry" && (
+            <p className="text-[11px] text-secondary-fg">
+              Export block times straight from ACARS, an EFB or a GPS logger. Flight time is calculated from off-block and
+              on-block stamps, so hours are never typed by hand — entries land in the pilot logbook awaiting instructor approval.
+            </p>
+          )}
           <button onClick={downloadTemplate} className="inline-flex items-center gap-2 text-xs text-accent hover:underline">
             <Download className="w-3.5 h-3.5" /> Download {kind}-template.csv
           </button>
