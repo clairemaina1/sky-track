@@ -3,6 +3,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { Building2, Sun, Moon, Languages, Menu, Layers } from "lucide-react";
 import { CommandInput } from "@/components/ui/CommandInput";
 import { NotificationCenter } from "@/components/layout/NotificationCenter";
+import { OfflineBadge } from "@/components/layout/OfflineBadge";
 import { useMyOrgs, useCurrentOrgId } from "@/hooks/use-org";
 import { useUiStore } from "@/stores/uiStore";
 import { useMyCategories, useCurrentCategory, CATEGORY_LABEL, CATEGORY_ACCENT, type SkytrackCategory } from "@/hooks/use-category";
@@ -132,6 +133,7 @@ export function TopBar() {
         <CategorySwitcher />
         <div className="hidden md:block"><CommandInput /></div>
         <span className="hidden sm:inline font-mono text-xs text-secondary-fg" suppressHydrationWarning>{utc || "—"}</span>
+        <OfflineBadge />
         <ThemeToggle />
         <LangToggle />
         <NotificationCenter />
