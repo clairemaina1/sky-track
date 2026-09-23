@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.lock_approved_logbook_entry() FROM authenticated;
