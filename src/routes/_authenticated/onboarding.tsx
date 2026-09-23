@@ -122,6 +122,13 @@ function OnboardingPage() {
                 );
               })}
 
+              <div className="border p-3 text-xs leading-relaxed text-secondary-fg" style={{ borderColor: "var(--border-subtle)", borderRadius: 2 }}>
+                <strong className="text-foreground">Live tracking coverage.</strong> Aircraft positions come from volunteer ADS-B receivers.
+                Over oceans and thinly covered corridors (e.g. NBO–ADD, LOS–ACC) positions can drop for long stretches — SkyTrack then
+                shows the last known fix and estimated progress from your schedule. Duty limits start on conservative defaults until you
+                upload your approved Ops Manual thresholds in Settings.
+              </div>
+
               {error && <div className="text-xs text-red-400">{error}</div>}
 
               <div className="flex gap-2 pt-2">

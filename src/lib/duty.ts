@@ -1,5 +1,23 @@
-// EASA FTL-inspired flight duty period ceilings. Conservative defaults.
-// Real ops config comes from crew/org; this is a hard-block helper for the UI.
+// Flight duty period checks. Defaults are conservative EASA-FTL-inspired values
+// and are NOT an operator's approved Ops Manual. When an org has uploaded its
+// approved thresholds (table org_ftl_limits), pass them in as `limits` — those
+// always win, and the result reports which source was used.
+
+export type FtlLimits = {
+  fdp_by_sectors: Record<string, number>;
+  min_rest_hours: number;
+  max_hours_7d: number;
+  max_hours_28d: number;
+  ops_manual_ref?: string | null;
+};
+
+export const DEFAULT_FTL_LIMITS: FtlLimits = {
+  fdp_by_sectors: { 1: 13, 2: 12.5, 3: 12, 4: 11.5, 5: 11, 6: 10.5, 7: 10, 8: 9 },
+  min_rest_hours: 10,
+  max_hours_7d: 60,
+  max_hours_28d: 190,
+  ops_manual_ref: null,
+};
 
 export type DutyCheck = {
   ok: boolean;
@@ -8,15 +26,12 @@ export type DutyCheck = {
   requestedFDPHours: number;
   restRequiredHours: number;
   restAvailableHours: number;
+  limitsSource: "operator_ops_manual" | "skytrack_default";
 };
 
-// Max FDP by number of sectors, starting at duty acclimatised local time.
-// Simplified single-row table. Not aviation-legal; enforcement layer only.
-const FDP_BY_SECTORS: Record<number, number> = { 1: 13, 2: 12.5, 3: 12, 4: 11.5, 5: 11, 6: 10.5, 7: 10, 8: 9 };
-
-export function fdpLimit(sectors: number) {
+export function fdpLimit(sectors: number, limits: FtlLimits = DEFAULT_FTL_LIMITS) {
   const s = Math.max(1, Math.min(8, sectors | 0));
-  return FDP_BY_SECTORS[s];
+  return Number(limits.fdp_by_sectors[String(s)] ?? DEFAULT_FTL_LIMITS.fdp_by_sectors[String(s)]);
 }
 
 export function checkDutyAssignment(opts: {
@@ -25,14 +40,16 @@ export function checkDutyAssignment(opts: {
   restAvailableHours: number;
   totalHoursLast7Days: number;
   totalHoursLast28Days: number;
+  limits?: FtlLimits | null;
 }): DutyCheck {
-  const maxFDP = fdpLimit(opts.sectors);
-  const restRequired = Math.max(10, opts.requestedFDPHours);
+  const L = opts.limits ?? DEFAULT_FTL_LIMITS;
+  const maxFDP = fdpLimit(opts.sectors, L);
+  const restRequired = Math.max(L.min_rest_hours, opts.requestedFDPHours);
   const failures: string[] = [];
   if (opts.requestedFDPHours > maxFDP) failures.push(`FDP ${opts.requestedFDPHours.toFixed(1)}h > max ${maxFDP}h for ${opts.sectors} sectors`);
   if (opts.restAvailableHours < restRequired) failures.push(`Rest ${opts.restAvailableHours.toFixed(1)}h < required ${restRequired}h`);
-  if (opts.totalHoursLast7Days + opts.requestedFDPHours > 60) failures.push(`Would exceed 60h in 7 days`);
-  if (opts.totalHoursLast28Days + opts.requestedFDPHours > 190) failures.push(`Would exceed 190h in 28 days`);
+  if (opts.totalHoursLast7Days + opts.requestedFDPHours > L.max_hours_7d) failures.push(`Would exceed ${L.max_hours_7d}h in 7 days`);
+  if (opts.totalHoursLast28Days + opts.requestedFDPHours > L.max_hours_28d) failures.push(`Would exceed ${L.max_hours_28d}h in 28 days`);
   return {
     ok: failures.length === 0,
     reason: failures.join(" · ") || undefined,
@@ -40,5 +57,6 @@ export function checkDutyAssignment(opts: {
     requestedFDPHours: opts.requestedFDPHours,
     restRequiredHours: restRequired,
     restAvailableHours: opts.restAvailableHours,
+    limitsSource: opts.limits ? "operator_ops_manual" : "skytrack_default",
   };
 }
