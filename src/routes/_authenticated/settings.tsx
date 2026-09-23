@@ -5,6 +5,7 @@ import { Building2, User, Users, Shield, Plug } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg, useResolvedTier } from "@/hooks/use-org";
 import { useQueryClient } from "@tanstack/react-query";
+import { DutyLimitsPanel } from "@/components/compliance/DutyLimitsPanel";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: pageHead({ title: "Settings — SkyTrack AAOS", description: "Organization, branding, language, theme, and integration settings.", path: "/settings" }), component: SettingsPage });
@@ -230,6 +231,12 @@ function SettingsPage() {
             <ComplianceRow ok label="CORSIA emissions reporting · ICAO Doc 9501" />
             <ComplianceRow ok label="SSR disabled on protected routes — no auth HTML leakage" />
           </div>
+        </Section>
+      )}
+
+      {tab === "compliance" && currentOrg && (
+        <Section title="Crew Duty Limits · Ops Manual">
+          <DutyLimitsPanel orgId={currentOrg.org_id} canEdit={isAdmin} />
         </Section>
       )}
     </div>
