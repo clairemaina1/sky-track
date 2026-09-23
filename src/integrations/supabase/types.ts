@@ -917,6 +917,53 @@ export type Database = {
           },
         ]
       }
+      org_ftl_limits: {
+        Row: {
+          approved_by_authority: string | null
+          created_at: string
+          fdp_by_sectors: Json
+          max_hours_28d: number
+          max_hours_7d: number
+          min_rest_hours: number
+          ops_manual_ref: string | null
+          org_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          approved_by_authority?: string | null
+          created_at?: string
+          fdp_by_sectors?: Json
+          max_hours_28d?: number
+          max_hours_7d?: number
+          min_rest_hours?: number
+          ops_manual_ref?: string | null
+          org_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          approved_by_authority?: string | null
+          created_at?: string
+          fdp_by_sectors?: Json
+          max_hours_28d?: number
+          max_hours_7d?: number
+          min_rest_hours?: number
+          ops_manual_ref?: string | null
+          org_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_ftl_limits_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_categories: {
         Row: {
           brand_label: string
