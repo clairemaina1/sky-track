@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrgId } from "@/hooks/use-org";
 import { Users, Plane, Clock, Check, X, ChevronRight, Sparkles } from "lucide-react";
 import { pageHead } from "@/lib/routeHead";
+import { checkDutyAssignment, type DutyCheck } from "@/lib/duty";
+import { useFtlLimits } from "@/components/compliance/DutyLimitsPanel";
 
 export const Route = createFileRoute("/_authenticated/allocation")({
   component: AllocationPage,
@@ -17,8 +19,8 @@ export const Route = createFileRoute("/_authenticated/allocation")({
 
 type Layer = "cabin" | "pilot";
 type Status = "offered" | "accepted" | "declined" | "expired" | "cascaded" | "locked" | "auto_assigned";
-interface Flight { id: string; flight_number: string; origin_icao: string; destination_icao: string; status: string; scheduled_departure: string | null; aircraft_id: string | null; }
-interface Crew { id: string; full_name: string; role: string; status: string; base_airport: string | null; }
+interface Flight { id: string; flight_number: string; origin_icao: string; destination_icao: string; status: string; scheduled_departure: string | null; scheduled_arrival: string | null; aircraft_id: string | null; }
+interface Crew { id: string; full_name: string; role: string; status: string; base_airport: string | null; rest_period_end: string | null; }
 interface Assignment { id: string; flight_id: string; crew_id: string; layer: Layer; status: Status; rank: number; expires_at: string | null; reason: string | null; }
 
 function AllocationPage() {
@@ -33,7 +35,7 @@ function AllocationPage() {
     enabled: !!orgId,
     queryFn: async (): Promise<Flight[]> => {
       const { data } = await supabase
-        .from("flights").select("id, flight_number, origin_icao, destination_icao, status, scheduled_departure, aircraft_id")
+        .from("flights").select("id, flight_number, origin_icao, destination_icao, status, scheduled_departure, scheduled_arrival, aircraft_id")
         .eq("org_id", orgId!)
         .in("status", ["Scheduled", "Boarding", "Delayed"])
         .order("scheduled_departure", { ascending: true })
@@ -47,7 +49,7 @@ function AllocationPage() {
     enabled: !!orgId,
     queryFn: async (): Promise<Crew[]> => {
       const { data } = await supabase
-        .from("crew").select("id, full_name, role, status, base_airport")
+        .from("crew").select("id, full_name, role, status, base_airport, rest_period_end")
         .eq("org_id", orgId!)
         .in("status", ["On-Duty", "Off-Duty"]);
       return (data ?? []) as unknown as Crew[];
@@ -68,14 +70,69 @@ function AllocationPage() {
     refetchInterval: 5000,
   });
 
+  const ftlQ = useFtlLimits(orgId);
+
+  // Recent duty history: hours on accepted/locked/auto-assigned flights in the last 28 days.
+  const historyQ = useQuery({
+    queryKey: ["allocation-duty-history", orgId],
+    enabled: !!orgId,
+    queryFn: async () => {
+      const since = new Date(Date.now() - 28 * 864e5).toISOString();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data } = await (supabase as any)
+        .from("crew_assignments")
+        .select("crew_id, flights!inner(scheduled_departure, scheduled_arrival)")
+        .eq("org_id", orgId!)
+        .in("status", ["accepted", "locked", "auto_assigned"])
+        .gte("flights.scheduled_departure", since);
+      return (data ?? []) as { crew_id: string; flights: { scheduled_departure: string; scheduled_arrival: string } }[];
+    },
+  });
+
   const flights = flightsQ.data ?? [];
   const crew = crewQ.data ?? [];
   const assignments = asgQ.data ?? [];
 
-  const pilots = useMemo(() => crew.filter((c) => /pilot|captain|first officer/i.test(c.role)), [crew]);
-  const cabin = useMemo(() => crew.filter((c) => /cabin|flight attendant|purser/i.test(c.role)), [crew]);
-
   const currentFlight = flights.find((f) => f.id === selectedFlight) ?? null;
+
+  const dutyByCrew = useMemo(() => {
+    const m = new Map<string, DutyCheck>();
+    if (!currentFlight?.scheduled_departure) return m;
+    const dep = new Date(currentFlight.scheduled_departure).getTime();
+    const arr = currentFlight.scheduled_arrival ? new Date(currentFlight.scheduled_arrival).getTime() : dep + 2 * 36e5;
+    // FDP = block time + 1h report + 0.5h post-flight
+    const fdp = Math.max(0, (arr - dep) / 36e5) + 1.5;
+    const hist = historyQ.data ?? [];
+    for (const c of crew) {
+      let h7 = 0, h28 = 0;
+      for (const r of hist) {
+        if (r.crew_id !== c.id || !r.flights) continue;
+        const d = new Date(r.flights.scheduled_departure).getTime();
+        const hrs = Math.max(0, (new Date(r.flights.scheduled_arrival).getTime() - d) / 36e5);
+        if (d >= dep - 28 * 864e5 && d < dep) h28 += hrs;
+        if (d >= dep - 7 * 864e5 && d < dep) h7 += hrs;
+      }
+      const restEnd = c.rest_period_end ? new Date(c.rest_period_end).getTime() : null;
+      const restOk = restEnd === null || restEnd <= dep - 36e5;
+      m.set(c.id, checkDutyAssignment({
+        sectors: 1,
+        requestedFDPHours: fdp,
+        restAvailableHours: restOk ? 999 : 0,
+        totalHoursLast7Days: h7,
+        totalHoursLast28Days: h28,
+        limits: ftlQ.data ?? null,
+      }));
+    }
+    return m;
+  }, [currentFlight, crew, historyQ.data, ftlQ.data]);
+
+  const isLegal = (id: string) => dutyByCrew.get(id)?.ok !== false;
+  const pilotsAll = useMemo(() => crew.filter((c) => /pilot|captain|first officer/i.test(c.role)), [crew]);
+  const cabinAll = useMemo(() => crew.filter((c) => /cabin|flight attendant|purser/i.test(c.role)), [crew]);
+  const pilots = pilotsAll.filter((c) => isLegal(c.id));
+  const cabin = cabinAll.filter((c) => isLegal(c.id));
+  const blocked = [...pilotsAll, ...cabinAll].filter((c) => !isLegal(c.id));
+  const limitsLabel = ftlQ.data ? `Ops Manual limits (${ftlQ.data.ops_manual_ref ?? "operator"})` : "SkyTrack default limits — upload your Ops Manual in Settings";
 
   const autoCabin = useMutation({
     mutationFn: async () => {
@@ -229,6 +286,22 @@ function AllocationPage() {
                       : "TBD"}
                   </div>
                 </div>
+              </div>
+
+              <div className="p-3 border rounded text-xs" style={{ borderColor: "var(--border-subtle)" }}>
+                <div className="text-secondary-fg">Duty check: <span className="text-primary-fg">{limitsLabel}</span></div>
+                {blocked.length === 0 ? (
+                  <div className="mt-1" style={{ color: "var(--status-green)" }}>All available crew are within duty limits for this flight.</div>
+                ) : (
+                  <div className="mt-2 space-y-1">
+                    <div style={{ color: "var(--status-amber)" }}>{blocked.length} crew blocked — they won't be offered or dispatched:</div>
+                    {blocked.map((c) => (
+                      <div key={c.id} className="font-mono text-[11px]">
+                        <span className="text-primary-fg">{c.full_name}</span> · <span className="text-secondary-fg">{dutyByCrew.get(c.id)?.reason}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Layer A — Cabin */}
