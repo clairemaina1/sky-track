@@ -38,6 +38,7 @@ export type Database = {
           status: Database["public"]["Enums"]["aircraft_status"]
           tail_number: string
         }
+        ComputedFields: never
         Insert: {
           airline: string
           approval_status?: string
@@ -113,6 +114,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           acknowledged?: boolean
           acknowledged_by?: string | null
@@ -167,10 +169,11 @@ export type Database = {
           entity_id: string | null
           id: string
           ip: unknown
-          metadata: Json
+          metadata: NonNullable<Json>
           org_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -178,7 +181,7 @@ export type Database = {
           entity_id?: string | null
           id?: string
           ip?: unknown
-          metadata?: Json
+          metadata?: NonNullable<Json>
           org_id?: string | null
           user_id?: string | null
         }
@@ -189,7 +192,7 @@ export type Database = {
           entity_id?: string | null
           id?: string
           ip?: unknown
-          metadata?: Json
+          metadata?: NonNullable<Json>
           org_id?: string | null
           user_id?: string | null
         }
@@ -225,6 +228,7 @@ export type Database = {
           status: Database["public"]["Enums"]["cargo_status"]
           weight_kg: number
         }
+        ComputedFields: never
         Insert: {
           approval_status?: string
           approved_at?: string | null
@@ -306,6 +310,7 @@ export type Database = {
           total_flight_hours: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           approval_status?: string
           approved_at?: string | null
@@ -381,6 +386,7 @@ export type Database = {
           status: Database["public"]["Enums"]["assignment_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           crew_id: string
@@ -449,6 +455,7 @@ export type Database = {
           reference: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credential_type: string
@@ -517,6 +524,7 @@ export type Database = {
           scheduled_departure: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           actual_arrival?: string | null
           actual_departure?: string | null
@@ -584,7 +592,7 @@ export type Database = {
       }
       integrations: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           id: string
           last_error: string | null
@@ -594,8 +602,9 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           id?: string
           last_error?: string | null
@@ -606,7 +615,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           id?: string
           last_error?: string | null
@@ -638,6 +647,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           token: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           created_at?: string
@@ -694,6 +704,7 @@ export type Database = {
           triggered_by: string
           work_order_number: string
         }
+        ComputedFields: never
         Insert: {
           actual_hours?: number | null
           aircraft_id?: string | null
@@ -776,6 +787,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aircraft_type?: string | null
           available_from?: string | null
@@ -830,6 +842,7 @@ export type Database = {
           requested_by: string
           requester_org_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -869,7 +882,7 @@ export type Database = {
           created_at: string
           expires_at: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           org_id: string
           priority: Database["public"]["Enums"]["notification_priority"]
           read_at: string | null
@@ -877,6 +890,7 @@ export type Database = {
           title: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action_url?: string | null
           body?: string | null
@@ -884,7 +898,7 @@ export type Database = {
           created_at?: string
           expires_at?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           org_id: string
           priority?: Database["public"]["Enums"]["notification_priority"]
           read_at?: string | null
@@ -899,7 +913,7 @@ export type Database = {
           created_at?: string
           expires_at?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           org_id?: string
           priority?: Database["public"]["Enums"]["notification_priority"]
           read_at?: string | null
@@ -921,7 +935,7 @@ export type Database = {
         Row: {
           approved_by_authority: string | null
           created_at: string
-          fdp_by_sectors: Json
+          fdp_by_sectors: NonNullable<Json>
           max_hours_28d: number
           max_hours_7d: number
           min_rest_hours: number
@@ -930,10 +944,11 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           approved_by_authority?: string | null
           created_at?: string
-          fdp_by_sectors?: Json
+          fdp_by_sectors?: NonNullable<Json>
           max_hours_28d?: number
           max_hours_7d?: number
           min_rest_hours?: number
@@ -945,7 +960,7 @@ export type Database = {
         Update: {
           approved_by_authority?: string | null
           created_at?: string
-          fdp_by_sectors?: Json
+          fdp_by_sectors?: NonNullable<Json>
           max_hours_28d?: number
           max_hours_7d?: number
           min_rest_hours?: number
@@ -972,6 +987,7 @@ export type Database = {
           id: string
           org_id: string
         }
+        ComputedFields: never
         Insert: {
           brand_label: string
           category: Database["public"]["Enums"]["skytrack_category"]
@@ -1003,6 +1019,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           org_id: string
@@ -1038,6 +1055,7 @@ export type Database = {
           tier: Database["public"]["Enums"]["org_tier"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string | null
           created_at?: string
@@ -1077,6 +1095,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1132,6 +1151,7 @@ export type Database = {
           total_time_min: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aircraft_id?: string | null
           approval_status?: string
@@ -1212,6 +1232,7 @@ export type Database = {
           shared_secret: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           endpoint_url: string
           id?: boolean
@@ -1236,6 +1257,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -1271,6 +1293,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           body: string
@@ -1317,6 +1340,7 @@ export type Database = {
           org_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["skytrack_category"]
           created_at?: string
@@ -1348,6 +1372,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1411,7 +1436,7 @@ export type Database = {
       }
       is_super_admin: { Args: { _uid: string }; Returns: boolean }
       marketplace_public_listings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           aircraft_type: string
           base_iata: string
